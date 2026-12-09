@@ -1,23 +1,21 @@
 name: Release
 on:
-  push:
-    branches:
-      - main
-      - next
-      - beta
-      - "*.x" # maintenance releases such as 2.x
+  workflow_dispatch: {}
 
 jobs:
   release:
     name: release
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
         with:
           node-version: "lts/*"
       - run: npm install
-      - run: npx semantic-release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: node-fetch-tgz
+          path: node-fetch-*.tgz
+          if-no-files-found: error

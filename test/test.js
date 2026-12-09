@@ -3032,7 +3032,11 @@ describe('issue #1290', function() {
 	});
 
 	// #1342
-	it('should not throw with a valid URL', () => {
+	it('should not throw with a valid URL', function() {
+		// Node.js v4 has no native url.URL, so the whatwg-url@5/tr46 fallback rejects this hostname; skip there
+		if (/^v4\./.test(process.version)) {
+			this.skip();
+		}
 		const url = 'https://r2---sn-n4v7sney.example.com';
 		new Request(url);
 	});

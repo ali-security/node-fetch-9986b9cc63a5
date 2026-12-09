@@ -6,17 +6,29 @@ node_js:
   - "10"
   - "12"
   - "14"
-  - "node"
+  - "18"
 env:
   - FORMDATA_VERSION=1.0.0
   - FORMDATA_VERSION=2.1.0
+before_install:
+  - 'if [ "${TRAVIS_NODE_VERSION%%.*}" -lt 8 ]; then npm install @types/node@12.20.55; fi'
 before_script:
+  - 'if [ "${TRAVIS_NODE_VERSION%%.*}" -ge 17 ]; then export NODE_OPTIONS=--dns-result-order=ipv4first; fi'
   - 'if [ "$FORMDATA_VERSION" ]; then npm install form-data@^$FORMDATA_VERSION; fi'
 script:
   - npm uninstall encoding
-  - npm run coverage
+  - npm run report
   - npm install encoding
-  - npm run coverage
-cache:
-  directories:
-    - node_modules
+  - npm run report
+  - 'echo "SKIP REASONS (mocha pending tests are upstream runtime-feature guards in test/test.js):"'
+  - 'echo "SKIP brotli decompression tests: zlib.createBrotliDecompress missing (Node < 11)"'
+  - 'echo "SKIP should handle network-error in chunked response async iterator: streams are not async iterators (Node < 10, itAsyncIterator guard)"'
+  - 'echo "SKIP should cancel request body of type Stream with AbortError when aborted: stream.destroy unsupported (Node < 8, supportStreamDestroy guard)"'
+  - 'echo "SKIP should immediately reject when attempting to cancel streamed Requests in node < 8: inverse guard, runs only on Node < 8"'
+  - 'echo "SKIP the six URLSearchParams tests (constructing Response/Request with URLSearchParams, Reading a body with URLSearchParams, mutating it should not affect body, POST with URLSearchParams body, extended URLSearchParams): no global URLSearchParams (Node < 10, itUSP guard)"'
+  - 'echo "SKIP should allow POST request with ArrayBufferView (Uint8Array, offset, length) body: Buffer.from lacks offset/length (Node 4)"'
+  - 'echo "SKIP VM-context ArrayBuffer/ArrayBufferView tests: Node 4 cannot read ArrayBuffer from another VM context"'
+  - 'echo "SKIP should support proper toString output for Headers, Response and Request objects: Symbol.toStringTag unsupported (Node 4)"'
+  - 'echo "SKIP encoding-package tests: run once without and once with the optional encoding package, each run skips the other half"'
+  - 'echo "SKIP issue #1342 should not throw with a valid URL: Node 4 has no native url.URL; whatwg-url@5/tr46 fallback rejects the hostname"'
+cache: false
